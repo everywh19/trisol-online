@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>트라이솔 온라인</title>
+<meta name="description" content="세 세력이 볕돌과 탑을 두고 싸우는 3D 온라인게임. 설치 없이 휴대폰과 컴퓨터에서 바로 시작하세요.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TRISOL ONLINE"><meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="트라이솔 온라인"><meta property="og:description" content="세 세력이 볕돌과 탑을 두고 싸우는 3D 온라인게임. 설치 없이 휴대폰과 컴퓨터에서 바로 시작하세요.">
+<meta property="og:url" content="https://trisol-online.vercel.app/"><meta property="og:image" content="https://trisol-online.vercel.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://trisol-online.vercel.app/"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="app.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="트라이솔">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1414">
+<link rel="preload" as="image" href="assets/i/key9.webp" media="(max-aspect-ratio:1/1)">
+<link rel="preload" as="image" href="assets/i/key16.webp" media="(min-aspect-ratio:1/1)">
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="gl" aria-label="게임 화면"></canvas>
+<div id="hud" hidden>
+  <div id="stick"><i></i></div>
+  <div id="me" class="fr"><img id="face" alt=""><span id="lv">1</span><div id="nm"></div><div class="br"><i id="hpB"></i><b id="hpT"></b></div><div class="br e"><i id="epB"></i><b id="epT"></b></div></div>
+  <div id="clock"><div id="orr"><i></i><i></i><i></i></div><span id="ckT">삼합전까지</span><b id="ckN"></b></div>
+  <div id="radar"><canvas id="rad" width="180" height="180"></canvas></div><div id="zone"></div>
+  <nav id="menu"></nav>
+  <div id="war" class="fr" hidden><div id="warS"></div><div id="pil"></div></div>
+  <div id="tg" class="fr" hidden><span id="tgN"></span><div class="br"><i id="tgB"></i><b id="tgT"></b></div></div>
+  <button id="quest" type="button"></button>
+  <div id="chat"><div id="tabs"><button type="button" class="on" data-t="0">전체</button><button type="button" data-t="1">대화</button><button type="button" data-t="2">알림</button><button type="button" id="tsay" data-t="0">글쓰기</button></div><div id="log" aria-live="off"></div><form id="say"><input id="words" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="할 말" placeholder="할 말을 적으세요"><button class="bt" type="submit">전송</button></form></div>
+  <div id="acts"><button type="button" class="sl" id="ctx" hidden><img alt=""><span></span></button><button type="button" class="sl" id="auto" aria-label="오토마우스"><img alt=""><span>오토</span></button><button type="button" class="sl" id="ult"><img alt=""><u>거신</u><span class="cd"><b></b></span></button><button type="button" class="sl" id="atk"><img alt=""></button></div>
+  <div id="quick" class="fr"></div>
+  <div id="xp" class="br"><i id="xpB"></i><b id="xpT"></b></div>
+  <button type="button" class="bt" id="joinw" hidden>전장으로 이동</button>
+  <div id="toast" class="fr" hidden role="status"></div>
+  <div id="dead" hidden><h2>전투 불능</h2><p id="deadBy"></p><button type="button" class="bt" id="rez">부활</button></div>
+</div>
+<div id="big" hidden><h2></h2><p></p></div>
+<div id="wins"></div>
+<div id="flash"></div>
+<div id="cine" hidden><p id="cap"></p><button type="button" class="bt g" id="skip">건너뛰기</button></div>
+<div id="front" class="solid">
+  <div id="load"><h1>트라이솔 온라인<small>TRISOL ONLINE 오픈베타</small></h1><div class="lb"><p id="ldS">접속 프로그램을 여는 중</p><div class="br h"><i id="ldB" style="transform:scaleX(0)"></i><b id="ldT">0%</b></div><p id="ldP" class="dim">세 태양이 겹치면, 전쟁이 시작된다.</p></div></div>
+  <div id="title" hidden><div class="sub">트라이솔 온라인 오픈베타<small>세 태양이 겹치면, 전쟁이 시작된다</small></div><div id="srv" class="fr"><header><span>서버 선택</span></header><main><div id="svs"></div><button type="button" class="bt" id="go" style="width:100%;min-height:52px;font-size:17px;margin-top:4px">게임 시작</button><button type="button" class="bt g" id="new" style="width:100%;margin-top:4px;font-weight:400" hidden>새 캐릭터 만들기</button><button type="button" class="bt g" id="mov" style="width:100%;margin-top:4px;font-weight:400">오프닝 보기</button></main></div></div>
+  <div id="make" class="fr" hidden><header><span>캐릭터 생성</span><button class="x" type="button" id="bk" aria-label="뒤로">X</button></header><main><div id="ft"></div><p id="fd" style="margin:6px 0 0;min-height:60px"></p><div id="sk"></div><form id="mk"><div class="row" style="flex-wrap:nowrap"><input id="nick" maxlength="8" autocomplete="off" aria-label="캐릭터 이름" placeholder="캐릭터 이름 (2~8자)"><button type="button" class="bt g" id="rnd" style="flex:none">추천</button></div><button type="submit" class="bt" style="width:100%;min-height:50px;font-size:17px;margin-top:6px">이 세력으로 시작</button></form></main></div>
+  <div id="queue" hidden><div class="fr"><header><span>서버 접속</span></header><main style="padding:12px"><p style="margin:0">접속자가 많아 기다리고 있습니다.</p><b id="qn">0</b><p class="dim" style="margin:0">2004년 오픈베타 첫날 재현. 누르면 건너뜁니다.</p></main></div></div>
+</div>
+<script>
+// 3D 라이브러리를 먼저, 그다음 게임 파일을 차례로 불러오며 실제 진행률을 보여 준다
+{
+  const LIB = ['vendor/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js'];
+  const L = ['util', 'geo', 'mat', 'assets', 'models', 'anim', 'engine', 'world', 'scenery', 'fx', 'audio', 'data', 'actor', 'skills', 'ai', 'war', 'net', 'icons', 'ui', 'input', 'intro', 'main'];
+  const B = document.getElementById('ldB'), T = document.getElementById('ldT'), S = document.getElementById('ldS'), bar = p => { B.style.transform = 'scaleX(' + p + ')'; T.textContent = Math.round(p * 100) + '%'; };
+  const add = (u, ok, no) => { const s = document.createElement('script'); s.src = u; s.async = false; s.onload = ok; s.onerror = no; document.head.appendChild(s); }, fail = () => { S.textContent = '파일을 불러오지 못했습니다. 연결을 확인하고 새로고침해 주세요.'; };
+  const game = () => { let n = 0; bar(.04); L.forEach(f => add('js/' + f + '.js', () => { n++; bar(.04 + n / L.length * .04); if (n === L.length) Front.boot(); }, fail)); };
+  bar(.02); add(LIB[0], game, () => add(LIB[1], game, fail));
+}
+</script>
+</body>
+</html>
