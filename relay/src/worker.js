@@ -26,7 +26,7 @@ export class Kael extends DurableObject {
     const p = new WebSocketPair(); this.ctx.acceptWebSocket(p[1], ip ? ['i' + ip] : []); this.wrap(p[1]); this.arm(); return new Response(null, { status: 101, webSocket: p[0] });
   }
   webSocketMessage(ws, m) { const c = this.by.get(ws) || this.wrap(ws), id = c.id, r = c.room; if (typeof m === 'string') this.hub.msg(c, m); if (c.id !== id || c.room !== r) this.save(); this.arm(); }
-  webSocketClose(ws) { const c = this.by.get(ws); this.by.delete(ws); if (c) this.hub.close(c); this.arm(); }
+  webSocketClose(ws) { try { ws.close(1000); } catch (e) { } const c = this.by.get(ws); this.by.delete(ws); if (c) this.hub.close(c); this.arm(); }
   webSocketError(ws) { this.webSocketClose(ws); }
   arm() { // 전할 것이 있을 때만 시계를 돌린다. 조용하면 멈춰서 서버가 쉴 수 있게 한다
     this.calm = 0; if (this.timer) return; this.timer = setInterval(() => { this.hub.tick(); const t = Date.now(); if (!this.sw || t - this.sw > 20000) { this.sw = t; for (const [ws, c] of this.by) { const a = this.ctx.getWebSocketAutoResponseTimestamp(ws), l = Math.max(c.seen, a ? a.getTime() : 0); if (t - l > 75000) { c.close(4003, 'silent'); this.webSocketClose(ws); } } } if (this.hub.busy()) this.calm = 0; else if (++this.calm > 60) { clearInterval(this.timer); this.timer = null; this.save(); } }, 55);

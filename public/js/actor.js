@@ -38,7 +38,7 @@ class Actor {
     for (const k of ['stun', 'root', 'slow', 'inv', 'acd']) if (this[k] > 0) this[k] -= dt; for (let i = 0; i < 6; i++) if (this.cd[i] > 0) this.cd[i] -= dt; if (this.shield > 0 && (this.shT -= dt) <= 0) this.shield = 0;
     if (this.col > 0 && (this.col -= dt) <= 0) this.endColossus();
     for (let i = 0; i < this.dots.length; i++) { const d = this.dots[i]; d.t -= dt; d.n -= dt; if (d.n <= 0) { d.n += .5; hurt(d.src, this, d.mul, { dot: true, sure: true, f: d.f }); if (this.dead) return; } if (d.t <= 0) this.dots.splice(i--, 1); }
-    const calm = GT - this.combat > 5; if (this.human) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * (this.sitK > .8 ? .075 : calm ? .012 : .002) * dt); this.ep = Math.min(this.maxEp, this.ep + this.maxEp * (this.sitK > .8 ? .1 : .032) * dt); } else if (this.kind === 'mob' && this.home && !this.tg && calm) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * .1 * dt);
+    const calm = GT - this.combat > 5; if (this.human) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * (this.sitK > .8 ? .075 : calm ? .012 : .002) * dt); this.ep = Math.min(this.maxEp, this.ep + this.maxEp * (this.sitK > .8 ? .1 : .032) * dt); if (this.hp >= this.maxHp && this.dmgBy.size) this.dmgBy.clear(); } else if (this.kind === 'mob' && this.home && !this.tg && calm) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * .1 * dt);
     this.sitK = damp(this.sitK, this.sit ? 1 : 0, 7, dt);
     if (this.leap) { const l = this.leap; l.t += dt; const f = Math.min(1, l.t / l.d); this.pos.x = lerp(l.x0, l.x1, f); this.pos.z = lerp(l.z0, l.z1, f); this.pos.y = World.h(this.pos.x, this.pos.z) + Math.sin(f * PI) * l.h; if (f >= 1) { this.leap = null; l.f && l.f(); } this.yaw = dampAng(this.yaw, this.ty, 16, dt); this.pose(dt); return; }
     let mx = this.mx || 0, mz = this.mz || 0; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; } const lock = this.act && this.at < this.lockT ? (this.col > 0 ? .15 : .28) : 1, run = this.human && calm && this.kind !== 'pet' && m > .5 && this.col <= 0 ? (this.runT = Math.min(1, (this.runT || 0) + dt * .5)) : (this.runT = 0), sp = this.spd * (this.stun > 0 || this.root > 0 || this.sit ? 0 : 1) * (this.slow > 0 ? .55 : 1) * lock * (1 + .42 * run) * (this.col > 0 ? .92 : 1);
@@ -74,12 +74,12 @@ function quake(p, k) { const d = G.me ? distXZ(p, G.me.pos) : 0; G.shake = Math.
 
 function hurt(src, dst, mul, o = {}) {
   if (!dst || dst.dead || dst.gone || dst.inv > 0 || !src) return 0; const P = src === G.me || src.owner === G.me, D = dst === G.me, s = src.owner || src, show = P || D;
-  if (dst.kind === 'remote' && !o.net) return P ? Net.strike(dst, mul, o) : 0; if (s.kind === 'remote' && D && !o.net) return 0;
+  if (dst.kind === 'remote' && !o.net) return P ? Net.strike(dst, mul, o) : 0; if (s.kind === 'remote' && !o.net && (D || dst.kind === 'boss')) { if (!D) dst.flash = 1; return 0; }
   const miss = !o.sure && Math.random() < clamp(.05 + (dst.lvl - s.lvl) * .02, .02, .32); if (miss) { if (show) Tags.num(dst.pos, dst.ht * .9, 'miss', 0); if (dst.kind === 'mob') wake(dst, s); return 0; }
   const crit = !o.dot && Math.random() < s.crit + (o.crit || 0); let d = s.atk * mul * clamp(1 + (s.lvl - dst.lvl) * .025, .6, 1.5) * (100 / (100 + dst.def * .9)) * rand(.9, 1.1) * (crit ? 1.8 : 1); if (o.raw) d = o.raw;
   if (s.human && dst.human && !o.net) d *= .46; if (dst.sit) { d *= 1.4; dst.sit = false; } if (s.buff.atk > GT) d *= 1.25; if (dst.kind === 'boss' && s.kind === 'bot') d *= .8;
   dst.combat = GT; if (s.combat !== undefined) s.combat = GT; if (!o.dot) dst.flash = 1; d = Math.max(1, d);
-  if (dst.col > 0) { dst.colHp -= d * .8; if (dst.colHp <= 0) dst.endColossus(); } else { if (dst.shield > 0) { const q = Math.min(dst.shield, d); dst.shield -= q; d -= q; if (show && (dst.shield <= 0 || d < 1)) Tags.num(dst.pos, dst.ht, 'block', 0); } dst.hp -= d; }
+  if (dst.col > 0) { dst.colHp -= d * .8; if (dst.colHp <= 0) dst.endColossus(); } else { if (dst.shield > 0) { const q = Math.min(dst.shield, d); dst.shield -= q; d -= q; if (show && (dst.shield <= 0 || d < 1)) Tags.num(dst.pos, dst.ht, 'block', 0); } if (dst.kind === 'boss' && Net.guest()) { if (P) { Net.bossD += d / dst.maxHp; Net.bossT = GT; dst.hp = Math.max(1, dst.hp - d); } } else dst.hp -= d; }
   dst.dmgBy.set(s, (dst.dmgBy.get(s) || 0) + d); if (show && d >= 1) Tags.num(dst.pos, (dst.col > 0 ? 4.4 : dst.ht) * .92, d, D ? 2 : crit ? 1 : 0, crit);
   if (P && !o.dot) { G.me.gauge = Math.min(100, G.me.gauge + (G.me.col > 0 ? 0 : dst.kind === 'boss' ? 1.1 : dst.human ? 1.6 : .85) * Math.min(1.6, mul)); if (crit) { G.shake = Math.min(1, G.shake + .14); } } if (D) { Engine.hurt = Math.min(1, Engine.hurt + clamp(d / dst.maxHp * 3.2, .12, .6)); if (dst.gauge < 100) dst.gauge = Math.min(100, dst.gauge + .8); }
   if (s.vamp && !o.dot && s.hp > 0) s.hp = Math.min(s.maxHp, s.hp + d * s.vamp);
@@ -95,7 +95,7 @@ function die(a, by) {
   else if (a.kind === 'pet') { FX.burst(a.pos.x, a.pos.y + 1.4, a.pos.z, { n: 8, v: 3, life: .6, s: .24, c: FC.green, tile: TILE.petal, vr: 5, g: 4 }); }
   else {
     FX.burst(a.pos.x, a.pos.y + 1, a.pos.z, { n: 16, v: 5, life: .8, s: .3, c: FK[a.fac], tile: TILE.star, g: 5, up: 3 }); Snd.at('fall', a.pos, .8); if (by.fac < 3 && by.human) War.kill(by, a);
-    if (a === me) UI.died(by); else if (P && a.fac !== me.fac) { me.save.pk++; const m = War.on ? 5 : 3; me.save.merit += m; gainExp(Math.round(mobExp(a.lvl) * 2.4)); UI.log(`${josa(a.name, '을/를')} 쓰러뜨렸습니다. (공적 +${m})`, 'war'); Quest.emit('pk'); me.gauge = Math.min(100, me.gauge + 6); if (Math.random() < .4) dropGear(a.pos, Math.max(1, a.lvl), 0); dropLoot({ gold: irand(20, 40) + a.lvl * 12 }, a.pos); }
+    if (a === me) { Net.fell(by); UI.died(by); } else if (P && a.fac !== me.fac) { me.save.pk++; const m = War.on ? 5 : 3; me.save.merit += m; gainExp(Math.round(mobExp(a.lvl) * 2.4)); UI.log(`${josa(a.name, '을/를')} 쓰러뜨렸습니다. (공적 +${m})`, 'war'); Quest.emit('pk'); me.gauge = Math.min(100, me.gauge + 6); if (Math.random() < .4) dropGear(a.pos, Math.max(1, a.lvl), 0); dropLoot({ gold: irand(20, 40) + a.lvl * 12 }, a.pos); }
     a.respawn = GT + (a === me ? 1e9 : War.on ? rand(6, 9) : rand(9, 14));
   } a.dmgBy.clear();
 }
