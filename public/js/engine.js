@@ -58,9 +58,13 @@ void main(){ vec2 z=vUv-.5; float v=dot(z,z); vec2 w=vUv; if(uC>0.){ w=.5+z*(1.+
   // 프레임이 밀리면 해상도와 화질을 낮춘다
   tune(ms) {
     if (!this.auto) return; this.acc = (this.acc || 0) + ms; this.cnt = (this.cnt || 0) + 1; if (this.acc < 2500) return;
-    const a = this.acc / this.cnt; this.acc = this.cnt = 0; if (document.hidden) return;
-    if (this.try && a > this.try.a * .92 && a < 40) { this.scale = this.try.s; this.cap = 40; this.try = null; if (this.q !== this.try0) this.setQ(this.try0); else this.resize(); return; } // 낮춰도 그대로면 화면 주사율 탓이다
-    this.try = null; if (a > (this.cap || 25)) { this.try = { a, s: this.scale }; this.try0 = this.q; if (this.scale > .72) { this.scale = Math.max(.7, this.scale - .14); this.resize(); } else if (this.q > 0) { this.scale = 1; this.setQ(this.q - 1); } this.calm = 0; }
-    else if (a < 17.6 && this.scale < 1 && ++this.calm > 6) { this.scale = Math.min(1, this.scale + .08); this.calm = 0; this.resize(); }
+    const a = this.acc / this.cnt; this.acc = this.cnt = 0; if (document.hidden) return; const T = this.try, set = (q, z) => { this.scale = z; this.calm = 0; q !== this.q ? this.setQ(q) : this.resize(); };
+    if (this.rose) { const z = this.rose; this.rose = 0; if (a > 20) { this.top = z; set(this.q, z); return; } } // 올렸더니 다시 밀리면 되돌리고 거기서 멈춘다
+    if (T && a > T.a * .92 && a < 40) { // 낮췄는데 빨라지지 않았다. 가장 가벼운 설정까지 한 번 내려 보고, 그래도 같으면 화면 주사율 탓이니 처음 화질로 되돌린다
+      if (T.n < 2 && (this.q > 0 || this.scale > .72)) { T.n = 2; set(0, .7); return; } this.try = null; this.cap = 40; set(T.q, T.s); return;
+    }
+    this.try = null; if (a > (this.cap || 25)) { // 걸린 시간에 맞춰 한 번에 알맞은 만큼 낮춘다
+      const k = this.scale * Math.sqrt(19 / a); if (this.q < 1 && this.scale <= .7) return; this.try = { a, q: this.q, s: this.scale, n: 1 }; if (this.scale > .72 && (k > .64 || this.q < 1)) set(this.q, Math.max(.7, k)); else set(this.q - 1, 1);
+    } else if (a < 17.6 && this.scale < (this.top || 1) - .01 && ++this.calm > 6) { this.rose = this.scale; set(this.q, Math.min(1, this.scale + .08)); }
   }
 };
