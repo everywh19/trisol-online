@@ -1,0 +1,1 @@
+{ "name": "trisol-relay", "private": true, "type": "module", "scripts": { "test": "node test-hub.mjs && node test-worker.mjs", "deploy": "wrangler deploy" }, "devDependencies": { "esbuild": "*", "wrangler": "^4" } }

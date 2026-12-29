@@ -16,7 +16,7 @@ const Logo = {
 };
 
 const Front = {
-  st: 'load', f: 0, srv: 'noon', t: 0,
+  st: 'load', f: 0, srv: ['dawn', 'dusk'].find(k => location.search.includes('s=' + k)) || 'noon', t: 0,
   prog(v, s) { $('ldB').style.transform = `scaleX(${v})`; $('ldT').textContent = Math.round(v * 100) + '%'; if (s) $('ldS').textContent = s; },
   // 화면이 보이는 채로 꺼졌거나 그래픽 카드가 초기화됐다면(메모리 부족) 다음에는 한 단계 가볍게 연다
   run: { K: 'trisol-run', n: 0, set() { try { sessionStorage.setItem(this.K, this.n); } catch (e) { } }, off() { if (!Front.gone) try { sessionStorage.removeItem(this.K); } catch (e) { } }, open() { try { const v = sessionStorage.getItem(this.K); this.n = v === null ? 0 : +v + 1; } catch (e) { } this.set(); return this.n; } },

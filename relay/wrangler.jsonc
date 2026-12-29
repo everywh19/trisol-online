@@ -1,0 +1,9 @@
+{
+  // 멀티 서버 설정. 손으로 올릴 때: npx wrangler deploy
+  "name": "trisol-relay",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "KAEL", "class_name": "Kael" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kael"] }]
+}
